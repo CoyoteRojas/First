@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sprezza — Carousel Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0ece6;
+      --surface: #ffffff;
+      --border: #ddd8d0;
+      --text: #1a1a1a;
+      --muted: #888;
+      --accent: #1a1a1a;
+      --radius: 8px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────────────── */
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-sep {
+      color: var(--border);
+      font-weight: 300;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .spacer { flex: 1; }
+
+    .ratio-toggle {
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .ratio-btn {
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      background: transparent;
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .ratio-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .btn {
+      padding: 7px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: none;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover:not(:disabled) { background: #333; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover { color: var(--text); border-color: #aaa; }
+
+    /* ── Workspace ───────────────────────────────────────────────────────────── */
+
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    /* ── Left panel ──────────────────────────────────────────────────────────── */
+
+    .left-panel {
+      width: 336px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .panel-section {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--muted);
+    }
+
+    .drop-zone.active {
+      border-color: var(--accent);
+      background: rgba(26,26,26,0.03);
+      color: var(--text);
+    }
+
+    .drop-zone .dz-icon { font-size: 28px; margin-bottom: 8px; }
+    .drop-zone p { font-size: 13px; line-height: 1.5; }
+    .drop-zone small { font-size: 11px; color: #bbb; }
+
+    /* Slide strip */
+    .slide-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .slide-thumb {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+      cursor: pointer;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      transition: border-color 0.15s;
+      background: #eee;
+    }
+
+    .slide-thumb.active { border-color: var(--accent); }
+    .slide-thumb.drag-over { opacity: 0.4; }
+
+    .slide-thumb canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .slide-thumb .slide-num {
+      position: absolute;
+      bottom: 3px;
+      left: 4px;
+      background: rgba(0,0,0,0.65);
+      color: white;
+      font-size: 9px;
+      font-weight: 600;
+      padding: 1px 4px;
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    .slide-thumb .remove-btn {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 16px;
+      height: 16px;
+      background: rgba(0,0,0,0.72);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      font-size: 11px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .slide-thumb:hover .remove-btn { display: flex; }
+
+    .add-more-btn {
+      width: 72px;
+      height: 72px;
+      border: 2px dashed var(--border);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .add-more-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    /* Text section */
+    .text-section { display: none; }
+    .text-section.visible { display: block; }
+
+    .slide1-only-note {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: 13px;
+      resize: vertical;
+      min-height: 72px;
+      line-height: 1.5;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+
+    .suggest-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+
+    .suggest-btn:hover:not(.loading) { border-color: var(--accent); background: var(--bg); }
+    .suggest-btn.loading { opacity: 0.6; cursor: not-allowed; }
+
+    .suggestions {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .suggestion-item {
+      padding: 8px 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      line-height: 1.45;
+      transition: all 0.15s;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+    }
+
+    .suggestion-item:hover { border-color: var(--accent); background: white; }
+    .suggestion-item.selected { border-color: var(--accent); font-weight: 700; }
+
+    .style-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .control-group { display: flex; flex-direction: column; gap: 5px; }
+    .control-group.full { grid-column: 1 / -1; }
+
+    .control-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    select {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: white;
+      outline: none;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    input[type="color"] {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 4px;
+      height: 33px;
+      width: 100%;
+      cursor: pointer;
+      background: white;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .range-value {
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 32px;
+      text-align: right;
+    }
+
+    .toggle-group {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      padding: 5px 6px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.15s;
+      font-family: inherit;
+      border-right: 1px solid var(--border);
+    }
+
+    .toggle-btn:last-child { border-right: none; }
+    .toggle-btn.active { background: var(--accent); color: white; }
+
+    /* ── Preview area ────────────────────────────────────────────────────────── */
+
+    .preview-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      gap: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .canvas-wrapper {
+      box-shadow: 0 8px 40px rgba(0,0,0,0.14);
+      border-radius: 3px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    #previewCanvas { display: block; }
+
+    .empty-preview {
+      text-align: center;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .empty-preview .empty-icon {
+      font-size: 40px;
+      margin-bottom: 10px;
+      opacity: 0.4;
+    }
+
+    .empty-preview p { font-size: 14px; }
+    .empty-preview small { font-size: 12px; opacity: 0.7; }
+
+    .slide-nav {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .nav-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: var(--surface);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: all 0.15s;
+      color: var(--text);
+    }
+
+    .nav-btn:hover:not(:disabled) { border-color: var(--accent); }
+    .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .slide-counter {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 48px;
+      text-align: center;
+    }
+
+    /* ── API Modal ───────────────────────────────────────────────────────────── */
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 28px;
+      width: 400px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+
+    .modal h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .modal p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+      line-height: 1.55;
+    }
+
+    .modal input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      margin-bottom: 12px;
+      font-family: monospace;
+    }
+
+    .modal input[type="text"]:focus { border-color: var(--accent); }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+    /* ── Spinner ─────────────────────────────────────────────────────────────── */
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid #ccc;
+      border-top-color: var(--text);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="brand">Sprezza</span>
+    <span class="brand-sep">/</span>
+    <span class="brand-sub">Carousel Builder</span>
+    <div class="spacer"></div>
+    <div class="ratio-toggle">
+      <button class="ratio-btn active" data-ratio="1:1">1 : 1</button>
+      <button class="ratio-btn" data-ratio="4:5">4 : 5</button>
+    </div>
+    <button class="btn btn-ghost" id="settingsBtn" title="API Key Settings">⚙</button>
+    <button class="btn btn-primary" id="exportBtn" disabled>Download ZIP</button>
+  </header>
+
+  <div class="workspace">
+
+    <!-- Left panel -->
+    <aside class="left-panel">
+
+      <!-- Images section -->
+      <div class="panel-section">
+        <div class="section-label">Images</div>
+        <div class="drop-zone" id="dropZone">
+          <div class="dz-icon">⊕</div>
+          <p>Drop images here</p>
+          <small>or click to select files</small>
+        </div>
+        <div class="slide-strip" id="slideStrip" style="display:none;"></div>
+      </div>
+
+      <!-- Text / style section (slide 1 only) -->
+      <div class="panel-section text-section" id="textSection">
+        <div class="section-label">Slide 1 — Headline</div>
+        <div class="slide1-only-note">Text overlay appears on the first image only.</div>
+        <textarea id="headlineInput" placeholder="e.g. Harrison Ford didn't need to go this hard" rows="3"></textarea>
+        <button class="suggest-btn" id="suggestBtn">
+          <span class="suggest-label">✦ Suggest headlines</span>
+        </button>
+        <div class="suggestions" id="suggestions"></div>
+
+        <div class="style-grid">
+
+          <div class="control-group">
+            <div class="control-label">Position</div>
+            <select id="positionSelect">
+              <option value="bottom">Bottom</option>
+              <option value="middle">Middle</option>
+              <option value="top">Top</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">Text Color</div>
+            <input type="color" id="textColorInput" value="#ffffff">
+          </div>
+
+          <div class="control-group full">
+            <div class="control-label">Font Size</div>
+            <div class="range-row">
+              <input type="range" id="fontSizeSlider" min="32" max="128" value="72">
+              <span class="range-value" id="fontSizeVal">72</span>
+            </div>
+          </div>
+
+          <div class="control-group full">
+            <div class="control-label">Overlay Darkness</div>
+            <div class="range-row">
+              <input type="range" id="overlaySlider" min="0" max="85" value="55">
+              <span class="range-value" id="overlayVal">55%</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">Style</div>
+            <div class="toggle-group">
+              <button class="toggle-btn" data-style="normal">Regular</button>
+              <button class="toggle-btn active" data-style="italic">Italic</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">Weight</div>
+            <div class="toggle-group">
+              <button class="toggle-btn active" data-weight="400">Normal</button>
+              <button class="toggle-btn" data-weight="700">Bold</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Preview area -->
+    <main class="preview-area" id="previewArea">
+      <div class="empty-preview" id="emptyState">
+        <div class="empty-icon">⊕</div>
+        <p>Drop images to get started</p>
+        <small>Drag them in from your desktop or Pinterest screenshots</small>
+      </div>
+      <div class="canvas-wrapper" id="canvasWrapper" style="display:none;">
+        <canvas id="previewCanvas"></canvas>
+      </div>
+      <div class="slide-nav" id="slideNav" style="display:none;">
+        <button class="nav-btn" id="prevBtn">←</button>
+        <span class="slide-counter" id="slideCounter">1 / 1</span>
+        <button class="nav-btn" id="nextBtn">→</button>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- API Key modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <h2>Anthropic API Key</h2>
+      <p>Needed for the "Suggest headlines" feature. Your key is stored only in this browser and sent directly to Anthropic — nothing else touches it.</p>
+      <input type="text" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="modalCancel">Cancel</button>
+        <button class="btn btn-primary" id="modalSave">Save key</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input -->
+  <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+
+    // ── Constants ────────────────────────────────────────────────────────────────
+
+    const CANVAS_W = 1080;
+    const CANVAS_HEIGHTS = { '1:1': 1080, '4:5': 1350 };
+
+    const SPREZZA_SYSTEM = `You are the creative director for Sprezza, a modern menswear media brand.
+Brand voice: confident, specific, culturally literate — never try-hard or generic.
+The audience is men developing personal taste, not trend chasers.
+Example headlines: "Harrison Ford didn't need to go this hard", "There's a reason this man never looked bad", "The 1990s were different and you know it."`;
+
+    // ── State ────────────────────────────────────────────────────────────────────
+
+    const state = {
+      slides: [],       // [{ id, img, file }]
+      activeIndex: 0,
+      ratio: '1:1',
+      // Slide 1 text overlay
+      text: '',
+      fontSize: 72,
+      italic: true,
+      bold: false,
+      textColor: '#ffffff',
+      position: 'bottom',   // 'top' | 'middle' | 'bottom'
+      overlay: 0.55,
+      // API
+      apiKey: localStorage.getItem('sprezza_api_key') || '',
+    };
+
+    // ── DOM refs ─────────────────────────────────────────────────────────────────
+
+    const $ = id => document.getElementById(id);
+
+    const dropZone     = $('dropZone');
+    const slideStrip   = $('slideStrip');
+    const textSection  = $('textSection');
+    const headlineInput = $('headlineInput');
+    const suggestBtn   = $('suggestBtn');
+    const suggestions  = $('suggestions');
+    const emptyState   = $('emptyState');
+    const canvasWrapper = $('canvasWrapper');
+    const previewCanvas = $('previewCanvas');
+    const slideNav     = $('slideNav');
+    const slideCounter = $('slideCounter');
+    const prevBtn      = $('prevBtn');
+    const nextBtn      = $('nextBtn');
+    const exportBtn    = $('exportBtn');
+    const fileInput    = $('fileInput');
+    const modalOverlay = $('modalOverlay');
+    const apiKeyInput  = $('apiKeyInput');
+
+    // ── Canvas drawing ───────────────────────────────────────────────────────────
+
+    function canvasSize() {
+      return { w: CANVAS_W, h: CANVAS_HEIGHTS[state.ratio] };
+    }
+
+    function drawImageCover(ctx, img, x, y, w, h) {
+      const ir = img.naturalWidth / img.naturalHeight;
+      const br = w / h;
+      let sx, sy, sw, sh;
+      if (ir > br) {
+        sh = img.naturalHeight; sw = sh * br;
+        sx = (img.naturalWidth - sw) / 2; sy = 0;
+      } else {
+        sw = img.naturalWidth; sh = sw / br;
+        sx = 0; sy = (img.naturalHeight - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const words = text.split(' ');
+      const lines = [];
+      let line = '';
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line); line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawSlide(canvas, index) {
+      const { w, h } = canvasSize();
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const slide = state.slides[index];
+      if (!slide) return;
+
+      ctx.clearRect(0, 0, w, h);
+      drawImageCover(ctx, slide.img, 0, 0, w, h);
+
+      if (index === 0 && state.text.trim()) {
+        const pad = 68;
+        const maxW = w - pad * 2;
+
+        // Gradient overlay
+        let g0, g1;
+        if (state.position === 'bottom') { g0 = h * 0.42; g1 = h; }
+        else if (state.position === 'top') { g0 = h * 0.58; g1 = 0; }
+        else { g0 = h * 0.28; g1 = h * 0.72; }
+
+        const grad = ctx.createLinearGradient(0, g0, 0, g1);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(1, `rgba(0,0,0,${state.overlay})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Font
+        const styleStr = state.italic ? 'italic ' : '';
+        const weightStr = state.bold ? '700' : '400';
+        ctx.font = `${styleStr}${weightStr} ${state.fontSize}px 'Playfair Display', Georgia, serif`;
+        ctx.fillStyle = state.textColor;
+        ctx.textBaseline = 'alphabetic';
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 2;
+
+        const lines = wrapText(ctx, state.text.trim(), maxW);
+        const lineH = state.fontSize * 1.28;
+
+        let startY;
+        if (state.position === 'bottom') {
+          startY = h - pad - (lines.length - 1) * lineH;
+        } else if (state.position === 'top') {
+          startY = pad + state.fontSize;
+        } else {
+          startY = (h - lines.length * lineH) / 2 + state.fontSize;
+        }
+
+        lines.forEach((line, i) => ctx.fillText(line, pad, startY + i * lineH));
+
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    function drawThumb(canvas, index) {
+      const size = 144;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const slide = state.slides[index];
+      if (!slide) return;
+      // Thumb is always square (covers center of the actual image)
+      drawImageCover(ctx, slide.img, 0, 0, size, size);
+      // Text badge on slide 1
+      if (index === 0 && state.text.trim()) {
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillRect(0, size - 22, size, 22);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.font = '500 10px Inter, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'transparent';
+        ctx.fillText('T', 6, size - 11);
+      }
+    }
+
+    function renderPreview() {
+      if (!state.slides.length) return;
+      drawSlide(previewCanvas, state.activeIndex);
+      // Scale to fit preview area
+      const area = document.querySelector('.preview-area');
+      const maxH = area.clientHeight - 72;
+      const maxW = area.clientWidth - 56;
+      const { w, h } = canvasSize();
+      const scale = Math.min(maxW / w, maxH / h, 1);
+      previewCanvas.style.width  = `${Math.round(w * scale)}px`;
+      previewCanvas.style.height = `${Math.round(h * scale)}px`;
+    }
+
+    // ── Slide strip ──────────────────────────────────────────────────────────────
+
+    function renderSlideStrip() {
+      slideStrip.innerHTML = '';
+      state.slides.forEach((slide, i) => slideStrip.appendChild(makeThumb(i)));
+
+      const addBtn = document.createElement('div');
+      addBtn.className = 'add-more-btn';
+      addBtn.title = 'Add more images';
+      addBtn.textContent = '+';
+      addBtn.addEventListener('click', () => fileInput.click());
+      slideStrip.appendChild(addBtn);
+    }
+
+    function makeThumb(index) {
+      const el = document.createElement('div');
+      el.className = `slide-thumb${index === state.activeIndex ? ' active' : ''}`;
+      el.dataset.index = index;
+      el.draggable = true;
+
+      const canvas = document.createElement('canvas');
+      drawThumb(canvas, index);
+      el.appendChild(canvas);
+
+      const badge = document.createElement('span');
+      badge.className = 'slide-num';
+      badge.textContent = index + 1;
+      el.appendChild(badge);
+
+      const rm = document.createElement('button');
+      rm.className = 'remove-btn';
+      rm.textContent = '×';
+      rm.title = 'Remove slide';
+      rm.addEventListener('click', e => { e.stopPropagation(); removeSlide(index); });
+      el.appendChild(rm);
+
+      el.addEventListener('click', () => { state.activeIndex = index; updateUI(); });
+
+      // Drag to reorder
+      el.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('text/plain', String(index));
+        el.style.opacity = '0.4';
+      });
+      el.addEventListener('dragend', () => { el.style.opacity = '1'; });
+      el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
+      el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+      el.addEventListener('drop', e => {
+        e.preventDefault();
+        el.classList.remove('drag-over');
+        const from = parseInt(e.dataTransfer.getData('text/plain'));
+        const to = index;
+        if (from !== to) {
+          const [moved] = state.slides.splice(from, 1);
+          state.slides.splice(to, 0, moved);
+          state.activeIndex = to;
+          updateUI();
+        }
+      });
+
+      return el;
+    }
+
+    // ── Update UI ────────────────────────────────────────────────────────────────
+
+    function updateUI() {
+      const has = state.slides.length > 0;
+
+      dropZone.style.display    = has ? 'none' : 'block';
+      slideStrip.style.display  = has ? 'flex' : 'none';
+      emptyState.style.display  = has ? 'none'  : 'flex';
+      canvasWrapper.style.display = has ? 'block' : 'none';
+      slideNav.style.display    = has ? 'flex' : 'none';
+      exportBtn.disabled        = !has;
+
+      if (has) {
+        textSection.classList.add('visible');
+      } else {
+        textSection.classList.remove('visible');
+      }
+
+      if (has) {
+        state.activeIndex = Math.max(0, Math.min(state.activeIndex, state.slides.length - 1));
+        renderSlideStrip();
+        renderPreview();
+        prevBtn.disabled = state.activeIndex === 0;
+        nextBtn.disabled = state.activeIndex === state.slides.length - 1;
+        slideCounter.textContent = `${state.activeIndex + 1} / ${state.slides.length}`;
+      }
+    }
+
+    // ── File handling ────────────────────────────────────────────────────────────
+
+    async function handleFiles(files) {
+      const imgs = [...files].filter(f => f.type.startsWith('image/'));
+      const firstNew = state.slides.length;
+
+      for (const file of imgs) {
+        await new Promise(resolve => {
+          const img = new Image();
+          img.onload = () => {
+            state.slides.push({ id: Date.now() + Math.random(), img, file });
+            resolve();
+          };
+          img.onerror = resolve;
+          img.src = URL.createObjectURL(file);
+        });
+      }
+
+      if (imgs.length) state.activeIndex = firstNew;
+      await document.fonts.ready;
+      updateUI();
+    }
+
+    function removeSlide(index) {
+      const url = state.slides[index].img.src;
+      if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+      state.slides.splice(index, 1);
+      state.activeIndex = Math.max(0, Math.min(state.activeIndex, state.slides.length - 1));
+      updateUI();
+    }
+
+    // ── Drop zone events ─────────────────────────────────────────────────────────
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('active'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('active'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('active');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', () => { handleFiles(fileInput.files); fileInput.value = ''; });
+
+    // Allow dropping anywhere when slides exist
+    document.addEventListener('dragover', e => e.preventDefault());
+    document.addEventListener('drop', e => {
+      e.preventDefault();
+      if (state.slides.length) handleFiles(e.dataTransfer.files);
+    });
+
+    // ── Text controls ────────────────────────────────────────────────────────────
+
+    headlineInput.addEventListener('input', () => {
+      state.text = headlineInput.value;
+      renderPreview();
+      // Refresh slide 0 thumbnail if it's not the active slide
+      const thumb = slideStrip.querySelector('.slide-thumb');
+      if (thumb) drawThumb(thumb.querySelector('canvas'), 0);
+    });
+
+    $('positionSelect').addEventListener('change', e => { state.position = e.target.value; renderPreview(); });
+    $('textColorInput').addEventListener('input', e => { state.textColor = e.target.value; renderPreview(); });
+
+    $('fontSizeSlider').addEventListener('input', e => {
+      state.fontSize = parseInt(e.target.value);
+      $('fontSizeVal').textContent = state.fontSize;
+      renderPreview();
+    });
+
+    $('overlaySlider').addEventListener('input', e => {
+      state.overlay = parseInt(e.target.value) / 100;
+      $('overlayVal').textContent = `${e.target.value}%`;
+      renderPreview();
+    });
+
+    document.querySelectorAll('[data-style]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-style]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.italic = btn.dataset.style === 'italic';
+        renderPreview();
+      });
+    });
+
+    document.querySelectorAll('[data-weight]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-weight]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.bold = btn.dataset.weight === '700';
+        renderPreview();
+      });
+    });
+
+    // ── Ratio toggle ─────────────────────────────────────────────────────────────
+
+    document.querySelectorAll('.ratio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.ratio = btn.dataset.ratio;
+        if (state.slides.length) renderPreview();
+      });
+    });
+
+    // ── Navigation ───────────────────────────────────────────────────────────────
+
+    prevBtn.addEventListener('click', () => { if (state.activeIndex > 0) { state.activeIndex--; updateUI(); } });
+    nextBtn.addEventListener('click', () => { if (state.activeIndex < state.slides.length - 1) { state.activeIndex++; updateUI(); } });
+
+    // ── AI Headline suggestions ──────────────────────────────────────────────────
+
+    suggestBtn.addEventListener('click', async () => {
+      if (!state.apiKey) {
+        modalOverlay.classList.add('open');
+        apiKeyInput.focus();
+        return;
+      }
+      if (suggestBtn.classList.contains('loading')) return;
+
+      const label = suggestBtn.querySelector('.suggest-label');
+      suggestBtn.classList.add('loading');
+      label.textContent = 'Thinking…';
+      const spinner = document.createElement('div');
+      spinner.className = 'spinner';
+      suggestBtn.prepend(spinner);
+      suggestions.innerHTML = '';
+
+      try {
+        const content = [];
+
+        // Attach slide 1 image if available (vision)
+        const slide0 = state.slides[0];
+        if (slide0) {
+          const tmp = document.createElement('canvas');
+          const longEdge = 640;
+          const r = slide0.img.naturalWidth / slide0.img.naturalHeight;
+          tmp.width = r >= 1 ? longEdge : Math.round(longEdge * r);
+          tmp.height = r >= 1 ? Math.round(longEdge / r) : longEdge;
+          tmp.getContext('2d').drawImage(slide0.img, 0, 0, tmp.width, tmp.height);
+          const b64 = tmp.toDataURL('image/jpeg', 0.75).split(',')[1];
+          content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } });
+        }
+
+        const direction = state.text.trim();
+        content.push({
+          type: 'text',
+          text: `Generate 5 Sprezza Instagram carousel headline options.${slide0 ? ' Image attached.' : ''}${direction ? `\n\nWorking direction: "${direction}"` : ''}
+
+Rules:
+- 6–14 words each
+- Confident, observational, culturally specific — never generic fashion speak
+- Should stop the scroll
+- Return ONLY a JSON array of 5 strings. No other text.`,
+        });
+
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'x-api-key': state.apiKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'claude-opus-4-6',
+            max_tokens: 512,
+            system: SPREZZA_SYSTEM,
+            messages: [{ role: 'user', content }],
+          }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error?.message || `API error ${res.status}`);
+        }
+
+        const data = await res.json();
+        const raw = data.content[0].text.trim();
+
+        let headlines;
+        try {
+          headlines = JSON.parse(raw);
+        } catch {
+          const match = raw.match(/\[[\s\S]*?\]/);
+          headlines = match ? JSON.parse(match[0]) : raw.split('\n').filter(Boolean).slice(0, 5);
+        }
+
+        headlines.forEach(line => {
+          const clean = String(line).replace(/^["'\d.\s]+|["']$/g, '').trim();
+          const item = document.createElement('div');
+          item.className = 'suggestion-item';
+          item.textContent = clean;
+          item.addEventListener('click', () => {
+            suggestions.querySelectorAll('.suggestion-item').forEach(el => el.classList.remove('selected'));
+            item.classList.add('selected');
+            headlineInput.value = clean;
+            state.text = clean;
+            renderPreview();
+            const thumb = slideStrip.querySelector('.slide-thumb');
+            if (thumb) drawThumb(thumb.querySelector('canvas'), 0);
+          });
+          suggestions.appendChild(item);
+        });
+
+      } catch (err) {
+        suggestions.innerHTML = `<div style="color:#b00;font-size:12px;padding:6px 0;">${err.message}</div>`;
+      } finally {
+        suggestBtn.classList.remove('loading');
+        label.textContent = '✦ Suggest headlines';
+        spinner.remove();
+      }
+    });
+
+    // ── Export ───────────────────────────────────────────────────────────────────
+
+    exportBtn.addEventListener('click', async () => {
+      if (!state.slides.length) return;
+      exportBtn.disabled = true;
+      exportBtn.textContent = 'Building…';
+
+      await document.fonts.ready;
+
+      const zip = new JSZip();
+      const tmp = document.createElement('canvas');
+
+      for (let i = 0; i < state.slides.length; i++) {
+        drawSlide(tmp, i);
+        const blob = await new Promise(r => tmp.toBlob(r, 'image/png'));
+        zip.file(`sprezza-${String(i + 1).padStart(2, '0')}.png`, blob);
+      }
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'sprezza-carousel.zip';
+      a.click();
+      URL.revokeObjectURL(url);
+
+      exportBtn.disabled = false;
+      exportBtn.textContent = 'Download ZIP';
+    });
+
+    // ── Settings modal ───────────────────────────────────────────────────────────
+
+    $('settingsBtn').addEventListener('click', () => {
+      apiKeyInput.value = state.apiKey;
+      modalOverlay.classList.add('open');
+    });
+
+    $('modalCancel').addEventListener('click', () => modalOverlay.classList.remove('open'));
+
+    $('modalSave').addEventListener('click', () => {
+      state.apiKey = apiKeyInput.value.trim();
+      localStorage.setItem('sprezza_api_key', state.apiKey);
+      modalOverlay.classList.remove('open');
+    });
+
+    modalOverlay.addEventListener('click', e => {
+      if (e.target === modalOverlay) modalOverlay.classList.remove('open');
+    });
+
+    apiKeyInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') $('modalSave').click();
+    });
+
+    // ── Window resize ────────────────────────────────────────────────────────────
+
+    window.addEventListener('resize', () => { if (state.slides.length) renderPreview(); });
+
+    // ── Init ─────────────────────────────────────────────────────────────────────
+
+    document.fonts.ready.then(() => updateUI());
+
+  </script>
+</body>
+</html>
